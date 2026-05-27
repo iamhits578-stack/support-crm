@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Ticket</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+  <nav class="bg-blue-600 text-white px-6 py-4 flex justify-between items-center shadow">
+    <h1 class="text-xl font-bold">🎫 Support CRM</h1>
+    <a href="/" class="bg-white text-blue-600 px-4 py-2 rounded font-semibold hover:bg-blue-50">
+      ← Back
+    </a>
+  </nav>
+
+  <div class="max-w-2xl mx-auto p-6">
+    <div class="bg-white rounded-lg shadow p-6">
+      <h2 class="text-xl font-bold text-gray-700 mb-6">Create New Ticket</h2>
+
+      <div id="successMsg" class="hidden bg-green-100 text-green-700 px-4 py-3 rounded mb-4"></div>
+      <div id="errorMsg" class="hidden bg-red-100 text-red-700 px-4 py-3 rounded mb-4"></div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-600 mb-1">Customer Name</label>
+          <input id="customer_name" type="text" placeholder="John Doe"
+            class="w-full border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-600 mb-1">Customer Email</label>
+          <input id="customer_email" type="email" placeholder="john@example.com"
+            class="w-full border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-600 mb-1">Subject</label>
+          <input id="subject" type="text" placeholder="Brief issue title"
+            class="w-full border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-600 mb-1">Description</label>
+          <textarea id="description" rows="4" placeholder="Describe the issue in detail..."
+            class="w-full border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
+        </div>
+        <button onclick="submitTicket()"
+          class="w-full bg-blue-600 text-white py-2 rounded font-semibold hover:bg-blue-700 transition">
+          Submit Ticket
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function submitTicket() {
+      const data = {
+        customer_name: document.getElementById('customer_name').value.trim(),
+        customer_email: document.getElementById('customer_email').value.trim(),
+        subject: document.getElementById('subject').value.trim(),
+        description: document.getElementById('description').value.trim()
+      };
+      if (!data.customer_name || !data.customer_email || !data.subject || !data.description) {
+        document.getElementById('errorMsg').textContent = 'Please fill in all fields.';
+        document.getElementById('errorMsg').classList.remove('hidden');
+        return;
+      }
+      const res = await fetch('/api/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const result = await res.json();
+      document.getElementById('errorMsg').classList.add('hidden');
+      document.getElementById('successMsg').textContent =
+        `✅ Ticket created! ID: ${result.ticket_id}`;
+      document.getElementById('successMsg').classList.remove('hidden');
+      ['customer_name','customer_email','subject','description'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      setTimeout(() => window.location.href = '/', 2000);
+    }
+  </script>
+</body>
+</html>

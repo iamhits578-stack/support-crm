@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ticket Detail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+  <nav class="bg-blue-600 text-white px-6 py-4 flex justify-between items-center shadow">
+    <h1 class="text-xl font-bold">🎫 Support CRM</h1>
+    <a href="/" class="bg-white text-blue-600 px-4 py-2 rounded font-semibold hover:bg-blue-50">
+      ← Back
+    </a>
+  </nav>
+
+  <div class="max-w-3xl mx-auto p-6 space-y-6">
+    <div class="bg-white rounded-lg shadow p-6">
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <h2 id="subject" class="text-xl font-bold text-gray-800"></h2>
+          <p id="ticket_id" class="text-sm text-blue-500 font-mono"></p>
+        </div>
+        <span id="statusBadge" class="px-3 py-1 rounded-full text-sm font-medium"></span>
+      </div>
+      <div class="grid grid-cols-2 gap-4 text-sm text-gray-600">
+        <div><span class="font-medium">Customer:</span> <span id="customer_name"></span></div>
+        <div><span class="font-medium">Email:</span> <span id="customer_email"></span></div>
+        <div><span class="font-medium">Created:</span> <span id="created_at"></span></div>
+        <div><span class="font-medium">Updated:</span> <span id="updated_at"></span></div>
+      </div>
+      <div class="mt-4">
+        <p class="font-medium text-sm text-gray-600 mb-1">Description</p>
+        <p id="description" class="text-gray-700 bg-gray-50 rounded p-3 text-sm"></p>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-6">
+      <h3 class="font-bold text-gray-700 mb-4">Update Status</h3>
+      <div class="flex gap-3">
+        <select id="newStatus" class="border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Closed">Closed</option>
+        </select>
+        <button onclick="updateStatus()"
+          class="bg-blue-600 text-white px-6 py-2 rounded font-semibold hover:bg-blue-700">
+          Update
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-6">
+      <h3 class="font-bold text-gray-700 mb-4">Add Note</h3>
+      <textarea id="noteText" rows="3" placeholder="Write a note..."
+        class="w-full border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 mb-3"></textarea>
+      <button onclick="addNote()"
+        class="bg-green-600 text-white px-6 py-2 rounded font-semibold hover:bg-green-700">
+        Add Note
+      </button>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-6">
+      <h3 class="font-bold text-gray-700 mb-4">Notes</h3>
+      <div id="notesList" class="space-y-3 text-sm text-gray-600">
+        <p class="text-gray-400">No notes yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ticketId = window.location.pathname.split('/').pop();
+    const statusColors = {
+      'Open': 'bg-green-100 text-green-700',
+      'In Progress': 'bg-yellow-100 text-yellow-700',
+      'Closed': 'bg-gray-100 text-gray-600'
+    };
+
+    async function loadTicket() {
+      const res = await fetch(`/api/tickets/${ticketId}`);
+      const t = await res.json();
+      document.getElementById('subject').textContent = t.subject;
+      document.getElementById('ticket_id').textContent = t.ticket_id;
+      document.getElementById('customer_name').textContent = t.customer_name;
+      document.getElementById('customer_email').textContent = t.customer_email;
+      document.getElementById('description').textContent = t.description;
+      document.getElementById('created_at').textContent = new Date(t.created_at).toLocaleString();
+      document.getElementById('updated_at').textContent = new Date(t.updated_at).toLocaleString();
+      document.getElementById('newStatus').value = t.status;
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = t.status;
+      badge.className = `px-3 py-1 rounded-full text-sm font-medium ${statusColors[t.status]}`;
+      const notesList = document.getElementById('notesList');
+      if (t.notes.length === 0) {
+        notesList.innerHTML = '<p class="text-gray-400">No notes yet.</p>';
+      } else {
+        notesList.innerHTML = t.notes.map(n => `
+          <div class="bg-gray-50 rounded p-3">
+            <p>${n.note_text}</p>
+            <p class="text-xs text-gray-400 mt-1">${new Date(n.created_at).toLocaleString()}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function updateStatus() {
+      const status = document.getElementById('newStatus').value;
+      await fetch(`/api/tickets/${ticketId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      loadTicket();
+    }
+
+    async function addNote() {
+      const note = document.getElementById('noteText').value.trim();
+      if (!note) return;
+      await fetch(`/api/tickets/${ticketId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note })
+      });
+      document.getElementById('noteText').value = '';
+      loadTicket();
+    }
+
+    loadTicket();
+  </script>
+</body>
+</html>

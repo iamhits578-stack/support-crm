@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Support CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+  <nav class="bg-blue-600 text-white px-6 py-4 flex justify-between items-center shadow">
+    <h1 class="text-xl font-bold">🎫 Support CRM</h1>
+    <a href="/create" class="bg-white text-blue-600 px-4 py-2 rounded font-semibold hover:bg-blue-50">
+      + New Ticket
+    </a>
+  </nav>
+
+  <div class="max-w-6xl mx-auto p-6">
+    <div class="flex flex-col md:flex-row gap-4 mb-6">
+      <input id="searchInput" type="text" placeholder="Search by name, email, ID..."
+        class="flex-1 border rounded px-4 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+        oninput="loadTickets()" />
+      <select id="statusFilter" onchange="loadTickets()"
+        class="border rounded px-4 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">All Status</option>
+        <option value="Open">Open</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Closed">Closed</option>
+      </select>
+    </div>
+
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+          <tr>
+            <th class="px-4 py-3 text-left">Ticket ID</th>
+            <th class="px-4 py-3 text-left">Customer</th>
+            <th class="px-4 py-3 text-left">Subject</th>
+            <th class="px-4 py-3 text-left">Status</th>
+            <th class="px-4 py-3 text-left">Created</th>
+            <th class="px-4 py-3 text-left">Action</th>
+          </tr>
+        </thead>
+        <tbody id="ticketTable" class="divide-y divide-gray-100">
+          <tr><td colspan="6" class="text-center py-6 text-gray-400">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function statusBadge(status) {
+      const colors = {
+        'Open': 'bg-green-100 text-green-700',
+        'In Progress': 'bg-yellow-100 text-yellow-700',
+        'Closed': 'bg-gray-100 text-gray-600'
+      };
+      return `<span class="px-2 py-1 rounded-full text-xs font-medium ${colors[status] || ''}">${status}</span>`;
+    }
+
+    async function loadTickets() {
+      const search = document.getElementById('searchInput').value;
+      const status = document.getElementById('statusFilter').value;
+      let url = '/api/tickets?';
+      if (search) url += `search=${encodeURIComponent(search)}&`;
+      if (status) url += `status=${encodeURIComponent(status)}`;
+      const res = await fetch(url);
+      const tickets = await res.json();
+      const tbody = document.getElementById('ticketTable');
+      if (tickets.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-gray-400">No tickets found</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = tickets.map(t => `
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 font-mono text-blue-600">${t.ticket_id}</td>
+          <td class="px-4 py-3">${t.customer_name}</td>
+          <td class="px-4 py-3">${t.subject}</td>
+          <td class="px-4 py-3">${statusBadge(t.status)}</td>
+          <td class="px-4 py-3 text-gray-500">${new Date(t.created_at).toLocaleDateString()}</td>
+          <td class="px-4 py-3">
+            <a href="/ticket/${t.ticket_id}" class="text-blue-500 hover:underline">View</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    loadTickets();
+  </script>
+</body>
+</html>
